@@ -1,5 +1,5 @@
 
-const CACHE = 'tdp-offline-v2-3to32-rc1';
+const CACHE = 'tdp-offline-v3-3to32-update1';
 
 const APP_FILES = [
   './',
@@ -41,30 +41,30 @@ self.addEventListener('activate', event => {
   );
 });
 
-// Serve cached application files first.
-// Use the network only when a file is not cached.
+// Check the network for HTML navigations so releases reach installed PWAs.
+// If offline, use the precached application shell.
+// Other same-origin assets stay cache-first for offline tournament operation.
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
-
   const url = new URL(event.request.url);
-
-  // Don't intercept unrelated websites.
   if (url.origin !== self.location.origin) return;
 
-  event.respondWith(
-    (async () => {
-      const cached = await caches.match(event.request);
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    if (event.request.mode === 'navigate') {
+      try {
+        const response = await fetch(event.request, {cache: 'no-store'});
+        if (response.ok) return response;
+      } catch (_) { /* Offline: use installed shell. */ }
+      return (await cache.match('./index.html')) ||
+             (await cache.match('./')) ||
+             Response.error();
+    }
 
-      if (cached) return cached;
-
-      const response = await fetch(event.request);
-
-      if (response.ok) {
-        const cache = await caches.open(CACHE);
-        await cache.put(event.request, response.clone());
-      }
-
-      return response;
-    })()
-  );
+    const cached = await cache.match(event.request);
+    if (cached) return cached;
+    const response = await fetch(event.request);
+    if (response.ok) await cache.put(event.request, response.clone());
+    return response;
+  })());
 });

@@ -812,5 +812,34 @@ function drawBracket(){
  $('bracketRoot').innerHTML=`<div class="unifiedBracketViewport"><div class="paperSheet" style="width:${width*zoom}px;height:${height*zoom}px"><div class="paperSheetInner" style="width:${width}px;height:${height}px;transform:scale(${zoom})">${labels}<svg class="bracketLines" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" aria-hidden="true">${lines.join('')}</svg>${nodes}</div></div></div>`;
 }
 
-try{let saved=localStorage.getItem('tournament-director-v2d12-48');if(saved){state=JSON.parse(saved);TournamentEngine.refresh(state.t)}}catch(e){notify('Could not restore saved tournament.')}render();if('serviceWorker'in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('save').textContent=state?'Tournament saved · offline cache ready':'Offline cache ready'}).catch(()=>{$('save').textContent='Offline not confirmed'})}else{$('save').textContent='Offline not confirmed'}
+try{let saved=localStorage.getItem('tournament-director-v2d12-48');if(saved){state=JSON.parse(saved);TournamentEngine.refresh(state.t)}}catch(e){notify('Could not restore saved tournament.')}render();if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  let updatePending = false;
+  let updatingPage = false;
+  function safeToReloadForUpdate() {
+    return active === null && $('dialog').classList.contains('hidden') && !$('names').value.trim();
+  }
+  function applyAppUpdateWhenSafe() {
+    if (!updatePending || updatingPage || !safeToReloadForUpdate()) return;
+    updatingPage = true;
+    // Current tournament data is already stored by persist(); never clear storage.
+    location.reload();
+  }
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    updatePending = true;
+    applyAppUpdateWhenSafe();
+    if (!updatingPage) notify('App update ready. Finish the current action and reopen the app to apply it.');
+  });
+  navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'}).then(reg => {
+    const check = () => { if (navigator.onLine) reg.update().catch(() => {}); };
+    check();
+    window.addEventListener('online', check);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) { check(); applyAppUpdateWhenSafe(); }
+    });
+    window.addEventListener('pageshow', check);
+    return navigator.serviceWorker.ready;
+  }).then(() => {
+    $('save').textContent = state ? 'Tournament saved · offline cache ready' : 'Offline cache ready';
+  }).catch(() => { $('save').textContent = 'Offline not confirmed'; });
+} else { $('save').textContent = 'Offline not confirmed'; }
 </script></body></html>
