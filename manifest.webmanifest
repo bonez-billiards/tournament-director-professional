@@ -1,0 +1,11 @@
+
+{
+  "id": "./index.html",
+  "name": "Tournament Director Professional",
+  "short_name": "Tournament Director",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c1420",
+  "theme_color": "#101a28"
+}

@@ -1,0 +1,11 @@
+Tournament Director Professional - Offline Archive Release
+
+IMPORTANT: Install from an HTTPS origin. HTTP on a home-network IP does not enable normal service worker offline caching on iPadOS.
+
+After installation: Open app while online; confirm offline cache ready; turn on Airplane Mode and disable Wi-Fi; force-close and reopen the Home Screen app; test scoring and backups.
+
+Save Current to History keeps a snapshot inside app storage. Export Current to Files creates a JSON backup using the iPad download interface; move/save it under Files > On My iPad. Import Backup from Files restores it.
+
+Keep separate JSON exports because iPadOS may purge website storage. Do not delete the app or clear its website data without backups.
+
+All bracket geometry preserved from 32-player baseline.

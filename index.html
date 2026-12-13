@@ -1,0 +1,816 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101a28"><link rel="manifest" href="manifest.webmanifest"><title>Tournament Director Professional — Phase 3J.40 — 27-player paper layout</title><style>
+:root{font-family:system-ui,-apple-system,sans-serif;color:#eaf1fc;background:#0c1420}*{box-sizing:border-box}body{margin:0}header{background:#132238;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;gap:10px}h1{font-size:22px;margin:0}h2{font-size:18px}main{max-width:1400px;margin:auto;padding:20px}.muted,small{color:#9bacc1}.panel{background:#16253a;border:1px solid #30435a;border-radius:14px;padding:18px;margin-bottom:16px}textarea,input,select{background:#0c1829;color:white;border:1px solid #52647a;border-radius:8px;padding:12px;font:inherit;width:100%}textarea{min-height:180px}button{background:#3e89d6;color:white;border:0;border-radius:8px;padding:11px 15px;font-weight:650;cursor:pointer}button.secondary{background:#2b405a}button.danger{background:#91434a}button:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.grid{display:grid;grid-template-columns:300px 1fr;gap:16px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tab.active{background:#397fba}.match{border:1px solid #40536d;border-radius:10px;padding:12px;margin-bottom:9px;background:#112035}.match.ready{border-color:#64c69b}.match.complete{opacity:.8}.match strong{display:block;margin-bottom:6px}.match button{margin-top:8px}.stats{display:flex;gap:15px;flex-wrap:wrap}.stat{background:#233954;border-radius:10px;padding:12px;min-width:110px}.stat b{font-size:24px;display:block}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.hidden{display:none!important}.bar{display:flex;justify-content:space-between;gap:10px;align-items:center}.pill{font-size:12px;background:#29465e;padding:5px 8px;border-radius:20px}.scorebox{display:grid;grid-template-columns:1fr 1fr;gap:12px}.scorebox label{display:block;margin-bottom:8px}#notice{color:#ffcc80;min-height:22px}.sectionTitle{margin:12px 0}@media(max-width:760px){.grid{grid-template-columns:1fr}main{padding:10px}header{padding:15px}.scorebox{grid-template-columns:1fr}}
+
+.bracketToolbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0 0 14px}.bracketViewport{overflow:auto;max-height:75vh;border:1px solid #354c67;border-radius:12px;background:#0b1726;padding:20px;touch-action:pan-x pan-y}.bracketCanvas{position:relative;width:max-content;min-width:100%;transform-origin:top left}.bracketColumns{display:flex;align-items:flex-start;gap:64px;position:relative;z-index:1}.bracketColumn{width:206px;flex:none}.bracketColumn h3{font-size:13px;color:#a5c3e8;margin:0 0 12px;position:sticky;top:0;background:#0b1726;z-index:4;padding:7px}.bracketNode{background:#172a42;border:1px solid #455c79;border-radius:9px;margin-bottom:12px;min-height:70px;padding:9px;cursor:pointer;position:relative}.bracketNode.ready{border-color:#58d9a2}.bracketNode.complete{border-color:#68839e}.bracketNode.bye{opacity:.65}.bracketNode.conditional,.bracketNode.not-needed{opacity:.5}.bracketNode .nodeTitle{font-size:12px;color:#9fb5d0;display:flex;justify-content:space-between;margin-bottom:5px}.bracketNode .participant{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bracketNode .winner{color:#8ef0b5;font-weight:750}.bracketLines{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:visible}.bracketNote{font-size:12px;color:#9bacc1;margin-bottom:10px}.bracketSection{margin-bottom:24px}.bracketSection h3{margin:8px 0 12px}.bracketSection .bracketViewport{max-height:62vh}#bracketZoom{width:130px} .matchSearch{max-width:240px}
+
+/* Phase 3B: unified bracket workspace, no independent section scrollbars */
+#live.visualMode .grid{display:flex;flex-direction:column}
+#live.visualMode .grid>aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#live.visualMode .grid>aside .panel{min-width:0}
+#live.visualMode .grid>section{min-width:0;width:100%}
+.unifiedBracketViewport{overflow:auto;max-height:78vh;border:1px solid #354c67;border-radius:12px;background:#0b1726;padding:20px;touch-action:pan-x pan-y;overscroll-behavior:contain}
+.unifiedBracketWorkspace{width:max-content;min-width:100%}
+.unifiedBracketWorkspace .bracketSection{margin-bottom:38px;padding-bottom:20px;border-bottom:1px solid #30435a;width:max-content;min-width:100%}
+.unifiedBracketWorkspace .bracketSection:last-child{border-bottom:0;margin-bottom:0}
+.unifiedBracketWorkspace .bracketSection>h3{position:sticky;left:0;width:max-content;padding:6px 12px;background:#213953;border-radius:7px;color:#eaf1fc;z-index:5}
+.unifiedBracketWorkspace .bracketCanvas{position:relative;width:max-content;min-width:100%;transform-origin:top left}
+@media(max-width:760px){#live.visualMode .grid>aside{grid-template-columns:1fr}.unifiedBracketViewport{padding:10px;max-height:75vh}}
+
+/* Phase 3D/3E: compact queue and touch-first result sheet */
+#dialog{position:fixed;z-index:1000;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,520px);max-height:90dvh;overflow-y:auto;box-shadow:0 22px 90px #000b;margin:0;padding:22px}
+#dialogBackdrop{position:fixed;inset:0;background:#020812b9;z-index:999}
+.winnerChoices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.winnerChoice{min-height:100px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#243951;border:2px solid #4b6380;border-radius:12px;white-space:normal;overflow-wrap:anywhere;text-align:center;font-size:16px}
+.winnerChoice.selected{border-color:#6de4aa;background:#1a503e;box-shadow:inset 0 0 0 1px #6de4aa}
+.scorePreview{padding:14px;border-radius:10px;background:#0d1c2f;margin-top:14px;font-weight:700}
+#loserRacks{max-width:170px}
+.bracketNode.ready:focus-visible{outline:3px solid #82e7ba;outline-offset:3px}
+@media(max-width:480px){.winnerChoices{grid-template-columns:1fr}.winnerChoice{min-height:70px}#dialog{padding:16px}}
+
+/* Phase 3F: bracket first, table cards in a two-column grid, next match last. */
+.tournamentWorkspace{display:flex;flex-direction:column;gap:16px}
+.tournamentWorkspace>.panel{margin-bottom:0;min-width:0}
+#bracketPanel{order:1}
+#tablePanel{order:2}
+#nextPanel{order:3}
+#tables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#tables>.match{min-width:0;margin:0;overflow-wrap:anywhere}
+#tables>.match .actions{align-items:center}
+#tables>.match select{min-width:0;flex:1 1 180px}
+#tables>.match button{flex:0 0 auto}
+@media(max-width:580px){#tables{gap:8px}#tables>.match{padding:9px}#tables>.match select{font-size:13px;padding:9px}#tables>.match button{width:100%}}
+
+/* Phase 3G: paper-inspired advancing branches with original stateful bubble cards */
+.paperWorkspace .paperSection{width:max-content;min-width:100%;padding-bottom:25px}
+.paperWorkspace .paperSection>h3{font-size:16px;letter-spacing:.02em}
+.paperCanvas{position:relative!important;min-width:0!important;background-image:linear-gradient(to right,rgba(108,146,187,.035) 1px,transparent 1px);background-size:300px 100%}
+.paperCanvas .bracketLines{position:absolute;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.paperConnector{fill:none;stroke:#6988a9;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.paperConnector.advanced{stroke:#55c69d;stroke-width:2.5}
+.paperNode{position:absolute;width:212px;height:79px;min-height:0;margin:0;padding:8px 10px;z-index:1;box-shadow:0 4px 12px #0005;border-radius:12px;overflow:hidden}
+.paperNode .nodeTitle{font-size:11px;margin-bottom:3px}
+.paperNode .participant{font-size:12px;line-height:18px}
+.paperNode.ready{box-shadow:0 0 0 1px #58d9a240,0 4px 12px #0006}
+.paperNode.complete{border-color:#55c69d;background:#173d36;opacity:1}
+.paperNode[role=button]{cursor:pointer}
+.paperNode[role=button]:active{transform:scale(.98)}
+.paperScore{position:absolute;right:9px;bottom:8px;font-size:11px;font-weight:700;color:#b6f5d3;background:#13382e;border-radius:4px;padding:1px 4px}
+
+/* Phase 3H: single continuous paper sheet; winners and losers converge into finals */
+.paperSheet{position:relative;min-width:0;background:#0b1726}
+.paperSheetInner{position:absolute;left:0;top:0;transform-origin:top left}
+.paperSheet .bracketLines{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:visible}
+.paperSheet .paperNode{width:178px;height:66px;padding:6px 8px;border-radius:10px}
+.paperSheet .paperNode .nodeTitle{font-size:10px;margin-bottom:2px}
+.paperSheet .paperNode .participant{font-size:11px;line-height:15px}
+.paperSheet .paperScore{font-size:10px;right:5px;bottom:4px}
+.paperSheet .paperConnector{stroke:#8199b3;stroke-width:1.8;fill:none;stroke-linejoin:round}
+.paperSheet .paperConnector.advanced{stroke:#55c69d;stroke-width:2.3}
+.paperSheet .paperDrop{stroke:#d3ac75;stroke-width:1.5;stroke-dasharray:7 5;fill:none;stroke-linejoin:round}
+.sheetLabel{position:absolute;left:24px;font-size:16px;font-weight:800;letter-spacing:.08em;color:#b6cbe3}
+
+/* Phase 3J — nine-player visual baseline refinement */
+.paperSheet .paperNode .participant{font-size:11.5px;line-height:16px;font-weight:550}
+.paperSheet .paperNode .nodeTitle{font-size:10px;letter-spacing:.01em}
+.paperSheet .paperNode:focus-visible{outline:3px solid #b5e9ff;outline-offset:3px}
+.paperSheet .paperNode{box-sizing:border-box}
+/* Phase 3I — iPad landscape-first, compact paper sheet */
+.paperSheet .paperDrop{display:none}
+.paperSheet .resetConnector{stroke:#8199b3;stroke-dasharray:6 5}
+.unifiedBracketViewport{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+.paperSheet .paperNode{touch-action:manipulation}
+@media (pointer:coarse) and (orientation:landscape){
+ main{max-width:none;padding:12px}
+ .panel{padding:13px;margin-bottom:10px}
+ .unifiedBracketViewport{max-height:69vh}
+ .bracketToolbar{gap:8px}
+}
+#rotatePrompt{display:none}
+@media (pointer:coarse) and (orientation:portrait) and (max-width:1100px){
+ #rotatePrompt{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;padding:30px;text-align:center;background:#0c1420;color:#eaf1fc}
+ #rotatePrompt .rotateIcon{font-size:64px;line-height:1}
+ #rotatePrompt strong{font-size:26px}
+ #rotatePrompt p{max-width:340px;line-height:1.5;color:#b6cbe3}
+}
+.archiveEntry{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid #30435a}.archiveEntry .actions{margin:0}.archiveEntry button{padding:8px 10px}#archivePanel{margin-top:18px}</style></head><body><div id="buildStamp" style="position:fixed;bottom:8px;right:8px;z-index:9999;background:#163954;color:#a9eecf;border:1px solid #50b98e;border-radius:6px;padding:5px 9px;font:600 11px system-ui;pointer-events:none">BUILD 3J.46 • OFFLINE ARCHIVES</div><div id="rotatePrompt" role="status" aria-live="polite"><span class="rotateIcon" aria-hidden="true">↻</span><strong>Rotate your iPad</strong><p>Tournament Director Professional is optimized for landscape mode. Rotate your iPad horizontally to continue.</p></div><header><div><h1>🎱 Tournament Director Professional</h1><small>3–64 Players / Teams</small></div><span class="pill" id="save">Checking offline status…</span></header><main><div id="notice"></div>
+<section id="setup" class="panel"><h2>Create Tournament</h2><p class="muted">Enter one player per line. Minimum 3 / Maximum 64.</p><label>Tournament name<input id="title" value="Saturday Pool Tournament"></label><p><label>Players<textarea id="names" placeholder="Steve&#10;Mike&#10;John&#10;Chris"></textarea></label></p><div class="cols"><label>Scoring format<select id="format"><option value="1">One rack (race to 1)</option><option value="2">Race to 2</option><option value="3" selected>Race to 3</option><option value="5">Race to 5</option><option value="7">Race to 7</option></select></label><label>Tables<input id="tableCount" type="number" min="2" max="32" value="4"></label></div><div class="actions"><button onclick="start()">Shuffle & Generate Bracket</button></div></section>
+<section id="live" class="hidden"><div class="panel"><div class="bar"><div><h2 id="tname"></h2><small id="subtitle"></small></div><button class="secondary" onclick="newTournament()">New Tournament</button></div><div class="stats" id="stats"></div></div><div class="tournamentWorkspace"><section class="panel" id="bracketPanel"><div class="tabs" id="tabs"><button class="tab active" data-tab="visual" onclick="setTab('visual')">Graphical Brackets</button><button class="tab" data-tab="all" onclick="setTab('all')">All Matches</button><button class="tab" data-tab="W" onclick="setTab('W')">Winners</button><button class="tab" data-tab="L" onclick="setTab('L')">Losers</button><button class="tab" data-tab="F" onclick="setTab('F')">Finals</button></div><div id="visual"><div class="bracketToolbar"><label>Zoom <input id="bracketZoom" type="range" min="65" max="140" value="100" oninput="drawBracket()"></label><label>Find player <input class="matchSearch" id="playerSearch" placeholder="Search names" oninput="drawBracket()"></label><button class="secondary" onclick="drawBracket()">Refresh Diagram</button></div><p class="bracketNote">Tap any ready match to choose the winner and record the score. Traditional left-to-right bracket sheet: solid lines show winner advancement. Loser destinations appear as source labels in the lower bracket. Tap a ready bubble to score. Scroll and zoom to explore the sheet.</p><div id="bracketRoot"></div></div><div id="matches" class="hidden"></div></section><section class="panel" id="tablePanel"><h2>Tables</h2><p class="muted">Ready matches are automatically assigned in match-number order. Use the selector to override a table.</p><div id="tables"></div></section><section class="panel" id="nextPanel"><h2>Next Up</h2><p class="muted">Shows only the next unassigned ready match. Automatic table assignments continue in match-number order.</p><div id="queue"></div></section></div></section>
+<section class="panel" id="archivePanel"><h2>🎱 Tournament Archives & Backups</h2><p class="muted">Tournaments are saved on this iPad. Export important tournaments to Files → On My iPad for a separate backup. Browser data can be cleared by iPadOS.</p><div class="actions"><button class="secondary" onclick="archiveCurrent()">Save Current to History</button><button class="secondary" onclick="exportCurrent()">Export Current to Files</button><button class="secondary" onclick="document.getElementById('importTournamentFile').click()">Import Backup from Files</button><input id="importTournamentFile" type="file" accept=".json,application/json" style="display:none" onchange="importTournament(event)"></div><div id="archiveList"></div></section><div id="dialogBackdrop" class="hidden" onclick="closeDialog()"></div><div id="dialog" class="panel hidden" role="dialog" aria-modal="true" aria-labelledby="dtitle"><div class="bar"><h2 id="dtitle"></h2><button class="secondary" type="button" onclick="closeDialog()" aria-label="Close match result">✕</button></div><p class="muted" id="rule"></p><p class="muted">Tap the winner:</p><div class="winnerChoices"><button class="winnerChoice" id="winnerA" type="button" onclick="chooseWinner(0)"></button><button class="winnerChoice" id="winnerB" type="button" onclick="chooseWinner(1)"></button></div><div id="loserScoreRow" class="hidden"><label for="loserRacks">Loser's racks won</label><input id="loserRacks" type="number" inputmode="numeric" min="0" value="0" oninput="updateScorePreview()"></div><div id="scorePreview" class="scorePreview" aria-live="polite">Select a winner to continue.</div><div class="actions"><button id="confirmScore" onclick="confirmResult()" disabled>Confirm Result</button><button class="secondary" onclick="closeDialog()">Cancel</button></div></div>
+</main><script src="engine.js"></script><script>
+let state=null,tab='visual',active=null,chosenWinner=null;const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function notify(msg){$('notice').textContent=msg;setTimeout(()=>{if($('notice').textContent===msg)$('notice').textContent=''},5500)}
+
+const ACTIVE_KEY='tournament-director-v2d12-48', ARCHIVE_KEY='tdp-archives-v1';
+function persist(){try{localStorage.setItem(ACTIVE_KEY,JSON.stringify(state));$('save').textContent='Tournament saved locally'}catch(e){$('save').textContent='SAVE FAILED';notify('Storage is full or unavailable. Export a backup immediately.')}}
+function archives(){try{const a=JSON.parse(localStorage.getItem(ARCHIVE_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+function safeName(s){return String(s||'Tournament').replace(/[^a-z0-9 _-]/gi,'').trim().replace(/\s+/g,'_').slice(0,55)||'Tournament'}
+function backupData(s){return {format:'tournament-director-backup',version:1,exportedAt:new Date().toISOString(),tournament:s}}
+function downloadBackup(s){if(!s){notify('No active tournament to export.');return}const blob=new Blob([JSON.stringify(backupData(s),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=safeName(s.name)+'_'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);notify('Backup prepared. In the iPad download dialog, save or move it to Files → On My iPad.')} 
+function exportCurrent(){downloadBackup(state)}
+function archiveCurrent(){if(!state){notify('No active tournament to archive.');return}const a=archives(),entry={id:Date.now()+'-'+Math.random().toString(36).slice(2),savedAt:new Date().toISOString(),data:JSON.parse(JSON.stringify(state))};a.unshift(entry);try{localStorage.setItem(ARCHIVE_KEY,JSON.stringify(a));renderArchives();notify('Tournament saved to local history. Export a separate backup to Files for safekeeping.')}catch(e){notify('Unable to save history. Export a backup to Files instead.')}}
+function renderArchives(){const el=$('archiveList');if(!el)return;const a=archives();el.innerHTML='<h3>Saved Tournaments ('+a.length+')</h3>'+(a.length?a.map((e,i)=>'<div class="archiveEntry"><div><strong>'+esc(e.data?.name||'Tournament')+'</strong><br><small>'+esc((e.data?.t?.players?.length||'?')+' players · '+new Date(e.savedAt).toLocaleString())+'</small></div><div class="actions"><button class="secondary" onclick="loadArchive('+i+')">Open</button><button class="secondary" onclick="exportArchive('+i+')">Export</button><button class="danger" onclick="deleteArchive('+i+')">Delete</button></div></div>').join(''):'<p class="muted">No archived tournaments yet.</p>')}
+function loadArchive(i){const e=archives()[i];if(!e)return;if(!confirm('Open this archived tournament? Your current tournament will be saved to History first.'))return;if(state)archiveCurrent();state=JSON.parse(JSON.stringify(e.data));try{TournamentEngine.refresh(state.t)}catch(err){notify('Cannot open this archive: '+err.message);return}tab='visual';persist();render();notify('Archived tournament restored.')} 
+function exportArchive(i){const e=archives()[i];if(e)downloadBackup(e.data)}
+function deleteArchive(i){const a=archives();if(!a[i]||!confirm('Permanently remove this local history entry? Export it first if you need a backup.'))return;a.splice(i,1);localStorage.setItem(ARCHIVE_KEY,JSON.stringify(a));renderArchives()}
+async function importTournament(ev){const f=ev.target.files?.[0];ev.target.value='';if(!f)return;try{if(f.size>8e6)throw Error('Backup file is too large');const b=JSON.parse(await f.text());if(b.format!=='tournament-director-backup'||b.version!==1)throw Error('Not a compatible Tournament Director backup');const t=b.tournament;if(!t||typeof t.name!=='string'||!t.t||!Array.isArray(t.t.matches)||!Array.isArray(t.t.players)||!t.assignments||typeof t.tableCount!=='number')throw Error('Backup is missing tournament data');if(!confirm('Import '+t.name+'? Your current tournament will be archived first.'))return;TournamentEngine.refresh(t.t);if(state)archiveCurrent();state=t;tab='visual';persist();render();notify('Backup imported successfully.')}catch(e){notify('Import failed: '+e.message)}}
+
+function start(){try{let names=$('names').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);for(let i=names.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[names[i],names[j]]=[names[j],names[i]];}let t=TournamentEngine.build(names);if(state)archiveCurrent();state={name:$('title').value.trim()||'Tournament',race:+$('format').value,tableCount:Math.max(2,Math.min(32,+$('tableCount').value||2)),assignments:{},t};autoAssignTables();tab='visual';persist();render();window.scrollTo({top:0,behavior:'instant'})}catch(e){notify(e.message)}}
+function newTournament(){if(!confirm('Start a new tournament? The current tournament will be copied to History first.'))return;if(state)archiveCurrent();state=null;tab='visual';localStorage.removeItem(ACTIVE_KEY);render()}
+function setTab(t){tab=t;render()}
+function assigned(id){return Object.entries(state.assignments).find(([table,match])=>match===id)?.[0]}
+function autoAssignTables(){
+ if(!state)return;
+ const ready=state.t.matches.filter(m=>m.status==='ready').sort((a,b)=>a.id-b.id);
+ const valid=new Map(ready.map(m=>[m.id,m]));
+ const occupied=new Set(),busyPlayers=new Set();
+ for(let n=1;n<=state.tableCount;n++){
+  const table=String(n),id=Number(state.assignments[table]);
+  const m=valid.get(id);
+  if(!m||occupied.has(id)||m.slots.some(p=>busyPlayers.has(p))){state.assignments[table]=null;continue}
+  occupied.add(id);m.slots.forEach(p=>busyPlayers.add(p));
+ }
+ for(let n=1;n<=state.tableCount;n++){
+  const table=String(n);if(state.assignments[table])continue;
+  const next=ready.find(m=>!occupied.has(m.id)&&m.slots.every(p=>!busyPlayers.has(p)));
+  if(!next)continue;
+  state.assignments[table]=next.id;occupied.add(next.id);next.slots.forEach(p=>busyPlayers.add(p));
+ }
+}
+function assign(table,id){
+ if(id&&assigned(id)&&assigned(id)!==table)return notify('Match already assigned to another table.');
+ if(id){
+  const m=state.t.matches.find(x=>x.id===id);
+  if(!m||m.status!=='ready')return notify('Only ready matches may be assigned.');
+  const conflict=Object.entries(state.assignments).some(([t,mid])=>t!==table&&mid&&state.t.matches.find(x=>x.id===mid)?.slots.some(p=>m.slots.includes(p)));
+  if(conflict)return notify('A player in this match is already assigned to another table.');
+ }
+ state.assignments[table]=id||null;
+ // A manual override takes priority. Fill other empty tables with the next eligible matches.
+ if(id)autoAssignTables();
+ persist();render();
+}
+function openMatch(id){
+ const m=state?.t.matches.find(x=>x.id===id);
+ if(!m||m.status!=='ready')return;
+ active=id;chosenWinner=null;
+ $('dtitle').textContent='Match '+id+(assigned(id)?' • Table '+assigned(id):'');
+ $('rule').textContent='Race to '+state.race+' • Select the winning player.';
+ $('winnerA').textContent=m.slots[0];$('winnerB').textContent=m.slots[1];
+ $('loserRacks').value='0';$('loserRacks').max=String(state.race-1);
+ $('loserScoreRow').classList.toggle('hidden',state.race===1);
+ $('dialogBackdrop').classList.remove('hidden');$('dialog').classList.remove('hidden');
+ updateScorePreview();$('winnerA').focus();
+}
+function chooseWinner(index){if(active===null)return;chosenWinner=index;updateScorePreview()}
+function updateScorePreview(){
+ const m=state?.t.matches.find(x=>x.id===active);
+ if(!m)return;
+ $('winnerA').classList.toggle('selected',chosenWinner===0);
+ $('winnerB').classList.toggle('selected',chosenWinner===1);
+ $('winnerA').setAttribute('aria-pressed',String(chosenWinner===0));
+ $('winnerB').setAttribute('aria-pressed',String(chosenWinner===1));
+ const n=Number($('loserRacks').value),r=state.race;
+ const valid=chosenWinner!==null&&(r===1||(Number.isInteger(n)&&n>=0&&n<r&&$('loserRacks').value.trim()!==''));
+ $('confirmScore').disabled=!valid;
+ if(chosenWinner===null){$('scorePreview').textContent='Select a winner to continue.';return}
+ if(!valid){$('scorePreview').textContent='Enter a valid losing rack count (0–'+(r-1)+').';return}
+ $('scorePreview').textContent=m.slots[chosenWinner]+' '+r+' — '+(r===1?0:n)+' '+m.slots[1-chosenWinner];
+}
+function closeDialog(){
+ $('dialog').classList.add('hidden');$('dialogBackdrop').classList.add('hidden');active=null;chosenWinner=null;
+}
+function confirmResult(){
+ const m=state?.t.matches.find(x=>x.id===active),r=state?.race;
+ if(!m||m.status!=='ready'||chosenWinner===null)return notify('Choose the winning player.');
+ const n=r===1?0:Number($('loserRacks').value);
+ if(r!==1&&($('loserRacks').value.trim()===''||!Number.isInteger(n)||n<0||n>=r))return notify('Loser racks must be between 0 and '+(r-1)+'.');
+ const score=chosenWinner===0?[r,n]:[n,r];
+ if(!confirm('Record Match '+active+'?\n'+m.slots[0]+' '+score[0]+' – '+score[1]+' '+m.slots[1]))return;
+ try{
+  TournamentEngine.result(state.t,active,m.slots[chosenWinner],score);
+  for(const table of Object.keys(state.assignments))if(state.assignments[table]===active)state.assignments[table]=null;
+  autoAssignTables();closeDialog();persist();render();
+ }catch(e){notify(e.message)}
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&active!==null)closeDialog()});
+function undo(id){if(!confirm('Undo Match '+id+'?'))return;try{TournamentEngine.undo(state.t,id);autoAssignTables();persist();render()}catch(e){notify(e.message)}}
+function render(){renderArchives();let live=!!state;if(live){autoAssignTables();persist();}$('setup').classList.toggle('hidden',live);$('live').classList.toggle('hidden',!live);if(!live)return;let t=state.t,ready=t.matches.filter(m=>m.status==='ready'),completed=t.matches.filter(m=>['complete','bye'].includes(m.status));$('tname').textContent=state.name;$('subtitle').textContent=t.players.length+' players • '+(t.template?'exact '+t.template+' paper layout':t.size+'-position generic layout (byes possible)')+' • race to '+state.race;$('stats').innerHTML=`<div class="stat"><b>${completed.length}</b>Complete / Byes</div><div class="stat"><b>${ready.length}</b>Ready</div><div class="stat"><b>${state.tableCount}</b>Tables</div>${t.champion?`<div class="stat">🏆 <b>${esc(t.champion)}</b>Champion</div>`:''}`;
+ $('tables').innerHTML=Array.from({length:state.tableCount},(_,i)=>{let table=String(i+1),mid=state.assignments[table],m=t.matches.find(x=>x.id===mid);return `<div class="match"><strong>Table ${table} ${m?'• Match '+mid:'• Available'}</strong>${m?esc(m.slots.join(' vs ')):'<span class="muted">No match assigned</span>'}<div class="actions"><select aria-label="Table ${table} match" onchange="assign('${table}',this.value?+this.value:null)"><option value="">Auto / Available</option>${ready.filter(x=>!assigned(x.id)||assigned(x.id)===table).map(x=>`<option value="${x.id}" ${x.id===mid?'selected':''}>#${x.id} — ${esc(x.slots.join(' / '))}</option>`).join('')}</select>${m?`<button onclick="openMatch(${mid})">Enter Result</button>`:''}</div></div>`}).join('');
+ const queued=ready.filter(m=>!assigned(m.id)).sort((a,b)=>a.id-b.id);
+ const next=queued[0];
+ $('queue').innerHTML=next?`<div class="match ready"><strong>Match ${next.id} • ${next.type==='W'?'Winners':next.type==='L'?'Losers':'Finals'}</strong><div>${esc(next.slots.join(' vs '))}</div><small>Next eligible match • ${Math.max(0,queued.length-1)} more unassigned ready</small><div class="actions"><button onclick="openMatch(${next.id})">Enter Result</button></div></div>`:'<p class="muted">'+(ready.length?'All ready matches are assigned to tables.':'Waiting for match results.')+'</p>';
+ document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));$('visual').classList.toggle('hidden',tab!=='visual');$('matches').classList.toggle('hidden',tab==='visual');$('live').classList.toggle('visualMode',tab==='visual');if(tab==='visual'){drawBracket();return;}let list=t.matches.filter(m=>tab==='all'||(tab==='F'?['F','R'].includes(m.type):m.type===tab));$('matches').innerHTML=list.map(m=>`<div class="match ${m.status}"><div class="bar"><strong>Match ${m.id} · ${m.type==='W'?'Winners':m.type==='L'?'Losers':m.type==='F'?'Championship':'If Necessary'}</strong><span class="pill">${m.status}</span></div><div>${esc(m.slots[0]||'TBD')} <span class="muted">vs</span> ${esc(m.slots[1]||'TBD')}</div>${m.winner?`<small>Winner: ${esc(m.winner)} ${m.score?'('+m.score.join('–')+')':''}</small>`:''}<div class="actions">${m.status==='ready'?`<button onclick="openMatch(${m.id})">Record Result</button>`:''}${m.status==='complete'?`<button class="secondary" onclick="undo(${m.id})">Undo Result</button>`:''}</div></div>`).join('')}
+
+function drawBracket(){
+ if(!state||tab!=='visual')return;
+ const zoom=+$('bracketZoom').value/100,needle=$('playerSearch').value.trim().toLowerCase();
+ const all=state.t.matches,byId=new Map(all.map(m=>[m.id,m]));
+ const CW=178,CH=66,STEP=260,GAP=76,LEFT=28;
+ const pos=new Map();
+ // The nine-player example is positioned as one traditional paper sheet:
+ // winners above losers, with both streams converging on the right.
+ // Phase 3J.4: losers upper arm (6→8→12) and lower arm (7→11)
+ // share stable horizontal centerlines, like the aligned winners arms.
+ const nine={
+  // Column 0: the single preliminary match (8 vs 9).
+  // Column 1: the four first-full-round matches, including Match 5.
+  // Column 2: Matches 9 and 10; column 3: winners final Match 13.
+  1:[0,520],2:[1,85],3:[1,230],4:[1,665],5:[1,520],
+  6:[0,1060],7:[1,1330],8:[1,1060],9:[2,160],10:[2,585],
+  11:[2,1330],12:[2,1060],13:[3,365],14:[3,1195],
+  15:[4,1130],16:[5,650],17:[6,650]
+ };
+ // Phase 3J.7: Ten-player paper geometry, straight losers-bracket arms.
+ // Match 7 -> 9 -> 13 shares the upper horizontal centerline;
+ // Match 8 -> 10 -> 14 shares the lower horizontal centerline.
+ // Both arms converge at Match 16, then advance to 17.
+ // Match order, player routing, and 9-player positions are unchanged.
+ const ten={
+  1:[0,250],2:[0,420],
+  3:[1,80],5:[1,250],6:[1,420],4:[1,590],
+  11:[2,165],12:[2,505],15:[3,335],
+  7:[0,780],8:[0,1080],
+  9:[1,780],10:[1,1080],
+  13:[2,780],14:[2,1080],16:[3,930],17:[4,770],
+  18:[5,555],19:[6,555]
+ };
+ // Phase 3J.9: Explicit paper-aligned 11-player winners positions.
+ // Match 4 is ABOVE 5, 6, 7 in the second column; 13/14 center into 17.
+ // Three winners preliminaries (1,2,3) feed full round (4,5,6,7).
+ // Losers opening matches 8,9,10 are vertically staggered, with 11/12,
+ // then 16/15, then 18/19 converging into championship 20.
+ const eleven={
+  // Only the three preliminary matches occupy the far-left column.
+  // Their outgoing paths are level with the full-round matches they feed.
+  1:[0,260],2:[0,430],3:[0,600],
+  // PAPER ORDER, TOP TO BOTTOM: 4, 5, 6, 7 (same x coordinate).
+  4:[1,90],5:[1,260],6:[1,430],7:[1,600],
+  // Each parent is at the midpoint of its two feeder bubbles.
+  13:[2,175],14:[2,515],17:[3,345],
+  // Losers bracket stays as it was in 3J.8; we'll refine it separately.
+  8:[0,850],9:[0,990],10:[0,1230],
+  11:[1,920],12:[1,1230],
+  16:[2,920],15:[2,1230],18:[3,1075],19:[4,920],
+  20:[5,640],21:[6,640]
+ };
+ // Phase 3J.11: Twelve-player paper-sheet geometry, aligned to the
+ // supplied 12-team reference. Four winners preliminaries; no additional
+ // preliminary offset for losers. All locations are fixed across scoring.
+ const twelve={
+  // Winners: 1-4 feed 5-8; 5/6 -> 13; 7/8 -> 14; 13/14 -> 19.
+  1:[0,120],2:[0,320],3:[0,540],4:[0,740],
+  5:[1,120],6:[1,320],7:[1,540],8:[1,740],
+  13:[2,220],14:[2,640],19:[3,430],
+  // Losers: 9/10 -> 15, 11/12 -> 16; 15 -> 17 and 16 -> 18.
+  // The 17/18 arms converge into 20, followed by 21.
+  9:[0,1050],10:[0,1230],11:[0,1450],12:[0,1630],
+  15:[1,1140],16:[1,1540],
+  17:[2,1140],18:[2,1540],20:[3,1340],21:[4,1140],
+  22:[5,785],23:[6,785]
+ };
+ // Phase 3J.11: 13-player geometry traced from the supplied paper sheet.
+ // Winners: 5 preliminaries, then top-to-bottom 6,7,9,8 -> 15/16 -> 21.
+ // Losers: match 10 has an early entry; 14/11 -> 17 and 12/13 -> 18.
+ const thirteen={
+  // 13-player compact winners: full-round order 6,7,9,8;
+  // 15 centered between 6/7, 16 between 9/8, 21 between 15/16.
+  1:[0,110],2:[0,290],3:[0,430],4:[0,510],5:[0,650],
+  6:[1,110],7:[1,290],9:[1,470],8:[1,650],
+  15:[2,200],16:[2,560],21:[3,380],
+  // Losers paper alignment: 10 -> 14 straight; 14/11 -> 17.
+  // 12/13 share the next entry column with 14/11; 18 aligns with 17.
+  // Upper and lower lanes stay horizontal through 19/20 and converge at 22.
+  10:[0,850],14:[1,850],11:[1,1020],17:[2,935],
+  12:[1,1190],13:[1,1360],18:[2,1275],
+  19:[3,935],20:[3,1275],22:[4,1105],23:[5,1105],
+  24:[6,660],25:[7,660]
+ };
+ // Phase 3J.19: 14-player paper geometry, with six winners preliminaries.
+ // The first full winners round is 7,8,9,10, then 17/18 -> 23.
+ // Losers opening 11/12 begin left of 13/14; 15/16 -> 19/20,
+ // followed by 21/22 -> 24 -> 25. Finals are 26 and reset 27.
+ const fourteen={
+  1:[0,160],2:[0,330],3:[0,410],4:[0,510],5:[0,590],6:[0,760],
+  7:[1,160],8:[1,370],9:[1,550],10:[1,760],
+  17:[2,265],18:[2,655],23:[3,460],
+  11:[0,1100],12:[0,1610],
+  13:[1,1310],14:[1,1490],15:[1,1100],16:[1,1610],
+  19:[2,1205],20:[2,1550],
+  21:[3,1205],22:[3,1550],24:[4,1377],25:[5,1377],
+  26:[6,930],27:[7,930]
+ };
+ // Phase 3J.21: 15-player paper geometry. Seven preliminary winners
+ // matches 1-7 feed 8,9,10,11, then 19/20 -> 25.
+ // Losers preliminary 12,13,14 enter the 16/17/18 stages;
+ // 15/16/17/18 feed 21/22, then 23/24 -> 26 -> 27.
+ const fifteen={
+  1:[0,170],2:[0,320],3:[0,460],4:[0,570],5:[0,680],6:[0,790],7:[0,900],
+  8:[1,170],9:[1,390],10:[1,620],11:[1,850],
+  19:[2,280],20:[2,735],25:[3,507],
+  12:[0,1200],13:[0,1370],14:[0,1740],
+  15:[1,1580],16:[1,1200],17:[1,1370],18:[1,1740],
+  21:[2,1285],22:[2,1660],
+  23:[3,1285],24:[3,1660],26:[4,1472],27:[5,1472],
+  28:[6,1000],29:[7,1000]
+ };
+ // Phase 3J.22: 16-player complete power-of-two paper bracket.
+ // Winners: 1-8 -> 13-16 -> 21/22 -> 27.
+ // Losers: 9-12 -> 17-20 -> 23/24 -> 25/26 -> 28 -> 29.
+ // Finals: 30, with conditional reset 31.
+ const sixteen={
+  1:[0,110],2:[0,220],3:[0,330],4:[0,440],
+  5:[0,550],6:[0,660],7:[0,770],8:[0,880],
+  13:[1,165],14:[1,385],15:[1,605],16:[1,825],
+  21:[2,275],22:[2,715],27:[3,495],
+  9:[0,1150],10:[0,1370],11:[0,1590],12:[0,1810],
+  17:[1,1150],18:[1,1370],19:[1,1590],20:[1,1810],
+  23:[2,1260],24:[2,1700],25:[3,1260],26:[3,1700],
+  28:[4,1480],29:[5,1480],
+  30:[6,1000],31:[7,1000]
+ };
+ // Phase 3J.23: 17-player paper sheet: one preliminary winner match,
+ // eight matches in the opening full winners round, and two losers arms.
+ const seventeen={
+  1:[0,110],9:[1,110],2:[1,230],3:[1,350],4:[1,470],
+  5:[1,590],6:[1,710],7:[1,830],8:[1,950],
+  15:[2,170],16:[2,410],17:[2,650],18:[2,890],
+  23:[3,290],24:[3,770],29:[4,530],
+  // Only match 10 begins in the far-left losers column.
+  // Matches 14, 11, 12 and 13 share the next column; 10 -> 14 is straight.
+  10:[0,1360],14:[1,1360],11:[1,1590],12:[1,1830],13:[1,2070],
+  19:[2,1360],20:[2,1590],
+  21:[2,1830],22:[2,2070],
+  25:[3,1475],26:[3,1950],27:[4,1475],28:[4,1950],
+  30:[5,1712],31:[6,1712],32:[7,1100],33:[8,1100]
+ };
+ // Phase 3J.29: 18-player exact paper geometry.
+ // Matches 1 and 2 are the ONLY far-left winners preliminaries.
+ const eighteen={
+  1:[0,140],2:[0,650],
+  9:[1,140],3:[1,260],4:[1,380],5:[1,500],
+  10:[1,650],6:[1,770],7:[1,890],8:[1,1010],
+  17:[2,200],18:[2,440],19:[2,710],20:[2,950],
+  25:[3,320],26:[3,830],31:[4,575],
+  11:[0,1370],12:[0,1940],
+  15:[1,1370],13:[1,1620],16:[1,1940],14:[1,2190],
+  21:[2,1370],22:[2,1620],23:[2,1940],24:[2,2190],
+  27:[3,1495],28:[3,2065],29:[4,1495],30:[4,2065],
+  32:[5,1780],33:[6,1780],34:[7,1160],35:[8,1160]
+ };
+ // Phase 3J.30: 19-player exact paper geometry, three winners preliminaries.
+ const nineteen={
+  1:[0,140],2:[0,650],3:[0,890],
+  9:[1,140],4:[1,260],5:[1,380],6:[1,500],
+  10:[1,650],7:[1,770],11:[1,890],8:[1,1010],
+  19:[2,200],20:[2,440],21:[2,710],22:[2,950],
+  27:[3,320],28:[3,830],33:[4,575],
+  12:[0,1370],13:[0,1940],14:[0,2190],
+  16:[1,1370],15:[1,1620],17:[1,1940],18:[1,2190],
+  23:[2,1370],24:[2,1620],25:[2,1940],26:[2,2190],
+  29:[3,1495],30:[3,2065],31:[4,1495],32:[4,2065],
+  34:[5,1780],35:[6,1780],36:[7,1160],37:[8,1160]
+ };
+ // Phase 3J.32: 20-player paper geometry, four preliminary winners matches.
+ const twenty={
+  1:[0,140],2:[0,380],3:[0,650],4:[0,890],
+  9:[1,140],5:[1,260],10:[1,380],6:[1,500],
+  11:[1,650],7:[1,770],12:[1,890],8:[1,1010],
+  21:[2,200],22:[2,440],23:[2,710],24:[2,950],
+  29:[3,320],30:[3,830],35:[4,575],
+  13:[0,1370],14:[0,1620],15:[0,1940],16:[0,2190],
+  17:[1,1370],18:[1,1620],19:[1,1940],20:[1,2190],
+  25:[2,1370],26:[2,1620],27:[2,1940],28:[2,2190],
+  31:[3,1495],32:[3,2065],33:[4,1495],34:[4,2065],
+  36:[5,1780],37:[6,1780],38:[7,1160],39:[8,1160]
+ };
+ // Phase 3J.33: 21-player paper geometry, five preliminary winners matches.
+ // Winner paper columns: 1-5; then 9,6,10,11,12,7,13,8;
+ // then 23-26, 31-32, 37. Losers follow page two exactly.
+ const twentyone={
+  1:[0,140],2:[0,420],3:[0,690],4:[0,950],5:[0,1220],
+  9:[1,140],6:[1,275],10:[1,420],11:[1,690],
+  12:[1,950],7:[1,1085],13:[1,1220],8:[1,1355],
+  23:[2,207],24:[2,555],25:[2,1017],26:[2,1287],
+  31:[3,381],32:[3,1152],37:[4,766],
+  // Losers bracket, four arms. Matches 14 and 15 are the top pair;
+  // 16,17,18 feed the remaining three branches.
+  14:[0,1795],15:[0,1990],16:[0,2120],17:[0,2445],18:[0,2705],
+  19:[1,1795],22:[1,2055],20:[1,2445],21:[1,2705],
+  27:[2,1795],28:[2,2055],29:[2,2445],30:[2,2705],
+  33:[3,1925],34:[3,2575],35:[4,1925],36:[4,2575],
+  38:[5,2250],39:[6,2250],40:[7,1510],41:[8,1510]
+ };
+  // Phase 3J.35: 22-player paper geometry from both pages of supplied PDF.
+ const twentytwo={
+  1:[0,140],2:[0,520],3:[0,710],4:[0,900],5:[0,1280],6:[0,1470],
+  9:[1,140],7:[1,330],10:[1,520],11:[1,710],12:[1,900],8:[1,1090],13:[1,1280],14:[1,1470],
+  25:[2,235],26:[2,615],27:[2,995],28:[2,1375],33:[3,425],34:[3,1185],39:[4,805],
+  15:[0,2050],16:[0,2300],17:[0,2550],18:[0,2850],19:[0,3100],20:[0,3350],21:[1,2050],22:[1,2850],23:[1,2425],24:[1,3225],
+  29:[2,2050],30:[2,2425],31:[2,2850],32:[2,3225],33:[3,425],34:[3,1185],35:[3,2237],36:[3,3037],37:[4,2237],38:[4,3037],
+  40:[5,2637],41:[6,2637],42:[7,1800],43:[8,1800]
+ };
+ // Phase 3J.36: 23-player geometry mapped to supplied two-page paper bracket.
+ const twentythree={
+  1:[0,140],2:[0,520],3:[0,710],4:[0,900],5:[0,1090],6:[0,1280],7:[0,1470],
+  9:[1,140],8:[1,330],10:[1,520],11:[1,710],12:[1,900],13:[1,1090],14:[1,1280],15:[1,1470],
+  27:[2,235],28:[2,615],29:[2,995],30:[2,1375],35:[3,425],36:[3,1185],41:[4,805],
+  16:[0,2050],17:[0,2300],18:[0,2550],19:[0,2850],20:[0,3100],21:[0,3350],22:[0,3600],
+  23:[1,2050],24:[1,2425],25:[1,2975],26:[1,3475],
+  31:[2,2050],32:[2,2425],33:[2,2975],34:[2,3475],
+  37:[3,2237],38:[3,3225],39:[4,2237],40:[4,3225],
+  42:[5,2730],43:[6,2730],44:[7,1900],45:[8,1900]
+ };
+ // Phase 3J.37: 24-player seeded paper geometry, eight opening preliminaries.
+ const twentyfour={
+  1:[0,140],2:[0,330],3:[0,520],4:[0,710],5:[0,900],6:[0,1090],7:[0,1280],8:[0,1470],
+  9:[1,140],10:[1,330],11:[1,520],12:[1,710],13:[1,900],14:[1,1090],15:[1,1280],16:[1,1470],
+  29:[2,235],30:[2,615],31:[2,995],32:[2,1375],37:[3,425],38:[3,1185],43:[4,805],
+  17:[0,2050],18:[0,2300],19:[0,2550],20:[0,2800],21:[0,3100],22:[0,3350],23:[0,3600],24:[0,3850],
+  25:[1,2175],26:[1,2675],27:[1,3225],28:[1,3725],
+  33:[2,2175],34:[2,2675],35:[2,3225],36:[2,3725],
+  39:[3,2425],40:[3,3475],41:[4,2425],42:[4,3475],
+  44:[5,2950],45:[6,2950],46:[7,1900],47:[8,1900]
+ };
+ // Phase 3J.38: 25-player seeded paper layout, nine opening preliminaries.
+ const twentyfive={
+  1:[0,140],2:[0,270],3:[0,390],4:[0,520],5:[0,710],6:[0,900],7:[0,1090],8:[0,1280],9:[0,1470],
+  11:[1,140],18:[1,330],12:[1,520],13:[1,710],14:[1,900],15:[1,1090],16:[1,1280],17:[1,1470],
+  27:[2,235],28:[2,615],29:[2,995],30:[2,1375],39:[3,425],40:[3,1185],45:[4,805],
+  19:[0,2110],10:[0,2370],26:[1,2370],31:[2,2240],35:[3,2240],
+  20:[0,2630],21:[0,2890],32:[1,2760],36:[2,2760],
+  22:[0,3150],23:[0,3410],33:[1,3280],37:[2,3280],
+  24:[0,3670],25:[0,3930],34:[1,3800],38:[2,3800],
+  41:[4,2500],42:[3,3540],43:[5,2500],44:[4,3540],
+  46:[6,3020],47:[7,3020],48:[8,1940],49:[9,1940]
+ };
+ // Phase 3J.39: 26-player exact paper layout, ten winners and two losers preliminaries.
+ const twentysix={
+  1:[0,140],2:[0,270],3:[0,390],4:[0,520],5:[0,710],6:[0,900],7:[0,1030],8:[0,1150],9:[0,1280],10:[0,1470],
+  13:[1,140],19:[1,330],14:[1,520],15:[1,710],16:[1,900],20:[1,1090],17:[1,1280],18:[1,1470],
+  29:[2,235],30:[2,615],31:[2,995],32:[2,1375],41:[3,425],42:[3,1185],47:[4,805],
+  21:[0,2110],11:[0,2370],27:[1,2370],33:[2,2240],37:[3,2240],
+  22:[0,2630],23:[0,2890],34:[1,2760],38:[2,2760],
+  24:[0,3150],12:[0,3410],28:[1,3410],35:[2,3280],39:[3,3280],
+  25:[0,3670],26:[0,3930],36:[1,3800],40:[2,3800],
+  43:[4,2500],44:[4,3540],45:[5,2500],46:[5,3540],
+  48:[6,3020],49:[7,3020],50:[8,1940],51:[9,1940]
+ };
+ // Phase 3J.40: 27-player exact paper layout, eleven winners and three losers preliminaries.
+ const twentyseven={
+  1:[0,140],2:[0,270],3:[0,390],4:[0,520],5:[0,710],6:[0,900],7:[0,1030],8:[0,1150],9:[0,1280],10:[0,1400],11:[0,1520],
+  15:[1,140],20:[1,330],16:[1,520],17:[1,710],18:[1,900],21:[1,1090],19:[1,1280],22:[1,1470],
+  31:[2,235],32:[2,615],33:[2,995],34:[2,1375],43:[3,425],44:[3,1185],49:[4,805],
+  23:[0,2110],12:[0,2370],28:[1,2370],35:[2,2240],39:[3,2240],
+  24:[0,2630],25:[0,2890],36:[1,2760],40:[2,2760],
+  26:[0,3150],13:[0,3410],29:[1,3410],37:[2,3280],41:[3,3280],
+  27:[0,3670],14:[0,3930],30:[1,3930],38:[2,3800],42:[3,3800],
+  45:[4,2500],46:[4,3540],47:[5,2500],48:[5,3540],
+  50:[6,3020],51:[7,3020],52:[8,1940],53:[9,1940]
+ };
+  // Phase 3J.41: 28-player exact paper geometry (12 winners prelims; 4 losers prelims).
+ const twentyeight={
+  1:[0,140],  2:[0,260],  3:[0,390],  4:[0,520],  5:[0,650],  6:[0,780],
+  7:[0,910],  8:[0,1040],  9:[0,1170],  10:[0,1300],  11:[0,1430],  12:[0,1560],
+  13:[0,2370],  14:[0,2970],  15:[0,3570],  16:[0,4170],  17:[1,140],  18:[1,520],
+  19:[1,910],  20:[1,1300],  21:[1,325],  22:[1,715],  23:[1,1105],  24:[1,1495],
+  25:[0,2110],  26:[0,2710],  27:[0,3310],  28:[0,3910],  29:[1,2370],  30:[1,2970],
+  31:[1,3570],  32:[1,4170],  33:[2,232],  34:[2,617],  35:[2,1007],  36:[2,1397],
+  37:[2,2240],  38:[2,2840],  39:[2,3440],  40:[2,4040],  41:[3,2240],  42:[3,2840],
+  43:[3,3440],  44:[3,4040],  45:[3,425],  46:[3,1200],  47:[4,2540],  48:[4,3740],
+  49:[5,2540],  50:[5,3740],  51:[4,810],  52:[6,3140],  53:[7,3140],  54:[8,1940],
+  55:[9,1940],
+ };
+  // Phase 3J.42: 29-player paper geometry (13 winners prelims; 5 losers prelims).
+ const twentynine={
+  1:[0,140],  2:[0,260],  3:[0,390],  4:[0,520],  5:[0,650],  6:[0,780],
+  7:[0,910],  8:[0,1040],  9:[0,1170],  10:[0,1300],  11:[0,1430],  12:[0,1560],
+  13:[0,1690],  14:[0,2250],  15:[0,2563],  16:[0,2876],  17:[0,3189],  18:[0,3503],
+  19:[1,140],  20:[1,1000],  21:[1,1430],  22:[1,355],  23:[1,570],  24:[1,785],
+  25:[1,1215],  26:[1,1645],  27:[1,2070],  28:[1,3033],  29:[1,3346],  30:[1,2250],
+  31:[1,2563],  32:[1,2876],  33:[1,3189],  34:[1,3503],  35:[2,247],  36:[2,677],
+  37:[2,1107],  38:[2,1537],  39:[2,2160],  40:[2,2720],  41:[2,3111],  42:[2,3424],
+  43:[3,2160],  44:[3,2720],  45:[3,3111],  46:[3,3424],  47:[3,462],  48:[3,1322],
+  49:[4,2331],  50:[4,3114],  51:[5,2331],  52:[5,3114],  53:[4,892],  54:[6,2722],
+  55:[7,2722],  56:[8,1940],  57:[9,1940],
+ };
+ // Phase 3J.43: 30-player paper geometry; compact losers layout.
+ const thirty={
+  1:[0,140],
+  2:[0,320],
+  3:[0,460],
+  4:[0,570],
+  5:[0,710],
+  6:[0,820],
+  7:[0,960],
+  8:[0,1140],
+  9:[0,1320],
+  10:[0,1460],
+  11:[0,1570],
+  12:[0,1710],
+  13:[0,1820],
+  14:[0,1960],
+  15:[0,2420],
+  16:[0,2670],
+  17:[0,2920],
+  18:[0,3370],
+  19:[0,3620],
+  20:[0,3870],
+  21:[1,140],
+  22:[1,1140],
+  23:[1,390],
+  24:[1,640],
+  25:[1,890],
+  26:[1,1390],
+  27:[1,1640],
+  28:[1,1890],
+  29:[1,2250],
+  30:[1,3200],
+  31:[1,2420],
+  32:[1,2670],
+  33:[1,2920],
+  34:[1,3370],
+  35:[1,3620],
+  36:[1,3870],
+  37:[2,265],
+  38:[2,765],
+  39:[2,1265],
+  40:[2,1765],
+  41:[2,2335],
+  42:[2,2795],
+  43:[2,3285],
+  44:[2,3745],
+  45:[3,2335],
+  46:[3,2795],
+  47:[3,3285],
+  48:[3,3745],
+  49:[3,515],
+  50:[3,1515],
+  51:[4,2565],
+  52:[4,3515],
+  53:[5,2565],
+  54:[5,3515],
+  55:[4,1015],
+  56:[6,3040],
+  57:[7,3040],
+  58:[8,2100],
+  59:[9,2100]
+ };
+ // Phase 3J.44: 31-player exact paper bracket geometry.
+ const thirtyone={
+  1:[0,140],
+  2:[0,390],
+  3:[0,510],
+  4:[0,640],
+  5:[0,760],
+  6:[0,890],
+  7:[0,1010],
+  8:[0,1260],
+  9:[0,1380],
+  10:[0,1510],
+  11:[0,1630],
+  12:[0,1760],
+  13:[0,1880],
+  14:[0,2010],
+  15:[0,2130],
+  16:[0,2760],
+  17:[0,3040],
+  18:[0,3320],
+  19:[0,3580],
+  20:[0,3860],
+  21:[0,4140],
+  22:[0,4420],
+  23:[1,140],
+  24:[1,450],
+  25:[1,700],
+  26:[1,950],
+  27:[1,1320],
+  28:[1,1570],
+  29:[1,1820],
+  30:[1,2070],
+  31:[1,2480],
+  32:[1,2760],
+  33:[1,3040],
+  34:[1,3320],
+  35:[1,3580],
+  36:[1,3860],
+  37:[1,4140],
+  38:[1,4420],
+  39:[2,295],
+  40:[2,825],
+  41:[2,1445],
+  42:[2,1945],
+  43:[2,2620],
+  44:[2,3180],
+  45:[2,3720],
+  46:[2,4280],
+  47:[3,2620],
+  48:[3,3180],
+  49:[3,3720],
+  50:[3,4280],
+  51:[3,560],
+  52:[3,1695],
+  53:[4,2900],
+  54:[4,4000],
+  55:[5,2900],
+  56:[5,4000],
+  57:[4,1125],
+  58:[6,3450],
+  59:[7,3450],
+  60:[8,2350],
+  61:[9,2350]
+ };
+ // Phase 3J.45: 32-player complete-field paper geometry.
+ const thirtytwo={
+  1:[0,140],
+  2:[0,265],
+  3:[0,390],
+  4:[0,515],
+  5:[0,640],
+  6:[0,765],
+  7:[0,890],
+  8:[0,1015],
+  9:[0,1140],
+  10:[0,1265],
+  11:[0,1390],
+  12:[0,1515],
+  13:[0,1640],
+  14:[0,1765],
+  15:[0,1890],
+  16:[0,2015],
+  17:[0,2520],
+  18:[0,2780],
+  19:[0,3040],
+  20:[0,3300],
+  21:[0,3560],
+  22:[0,3820],
+  23:[0,4080],
+  24:[0,4340],
+  25:[1,202.5],
+  26:[1,452.5],
+  27:[1,702.5],
+  28:[1,952.5],
+  29:[1,1202.5],
+  30:[1,1452.5],
+  31:[1,1702.5],
+  32:[1,1952.5],
+  33:[1,2520],
+  34:[1,2780],
+  35:[1,3040],
+  36:[1,3300],
+  37:[1,3560],
+  38:[1,3820],
+  39:[1,4080],
+  40:[1,4340],
+  41:[2,327.5],
+  42:[2,827.5],
+  43:[2,1327.5],
+  44:[2,1827.5],
+  45:[2,2650],
+  46:[2,3170],
+  47:[2,3690],
+  48:[2,4210],
+  49:[3,2650],
+  50:[3,3170],
+  51:[3,3690],
+  52:[3,4210],
+  53:[3,577.5],
+  54:[3,1577.5],
+  55:[4,2910],
+  56:[4,3950],
+  57:[5,2910],
+  58:[5,3950],
+  59:[4,1077.5],
+  60:[6,3430],
+  61:[7,3430],
+  62:[8,2290],
+  63:[9,2290]
+ };
+ if(state.t.players.length===32){
+  for(const m of all){const p=thirtytwo[m.id];if(p)pos.set(m.id,{x:LEFT+p[0]*STEP,y:p[1]});}
+ }else if(state.t.players.length===31){
+  for(const m of all){const p=thirtyone[m.id];if(p)pos.set(m.id,{x:LEFT+p[0]*STEP,y:p[1]});}
+ }else if(state.t.players.length===30){
+  for(const m of all){const p=thirty[m.id];if(p)pos.set(m.id,{x:LEFT+p[0]*STEP,y:p[1]});}
+ }else if(state.t.players.length===29){
+  for(const m of all){const p=twentynine[m.id];if(p)pos.set(m.id,{x:LEFT+p[0]*STEP,y:p[1]});}
+ }else if(state.t.players.length===28){
+  for(const m of all){const p=twentyeight[m.id];if(p)pos.set(m.id,{x:LEFT+p[0]*STEP,y:p[1]});}
+ }else if(state.t.players.length===27){
+  for(const m of all){const p=twentyseven[m.id];if(p)pos.set(m.id,{x:LEFT+p[0]*STEP,y:p[1]});}
+ }else if(state.t.players.length===26){
+  for(const m of all){const p=twentysix[m.id];if(p)pos.set(m.id,{x:LEFT+p[0]*STEP,y:p[1]});}
+ }else if(state.t.players.length===25){
+  for(const m of all){const p=twentyfive[m.id];if(p)pos.set(m.id,{x:LEFT+p[0]*STEP,y:p[1]});}
+ }else if(state.t.players.length===24){
+  for(const m of all){const p=twentyfour[m.id];if(p)pos.set(m.id,{x:LEFT+p[0]*STEP,y:p[1]});}
+ }else if(state.t.players.length===23){
+  for(const m of all){const p=twentythree[m.id];if(p)pos.set(m.id,{x:LEFT+p[0]*STEP,y:p[1]});}
+ }else if(state.t.players.length===22){
+  for(const m of all){const p=twentytwo[m.id];if(p)pos.set(m.id,{x:LEFT+p[0]*STEP,y:p[1]});}
+ }else if(state.t.players.length===21){
+  for(const m of all){const p=twentyone[m.id];if(p)pos.set(m.id,{x:LEFT+p[0]*STEP,y:p[1]});}
+ }else if(state.t.players.length===20){
+  for(const m of all){const p=twenty[m.id];if(p)pos.set(m.id,{x:LEFT+p[0]*STEP,y:p[1]});}
+ }else if(state.t.players.length===19){
+  for(const m of all){const p=nineteen[m.id];if(p)pos.set(m.id,{x:LEFT+p[0]*STEP,y:p[1]});}
+ }else if(state.t.players.length===18){
+  for(const m of all){const p=eighteen[m.id];if(p)pos.set(m.id,{x:LEFT+p[0]*STEP,y:p[1]});}
+ }else if(state.t.players.length===17){
+  for(const m of all){const p=seventeen[m.id];if(p)pos.set(m.id,{x:LEFT+p[0]*STEP,y:p[1]});}
+ }else if(state.t.players.length===16){
+  for(const m of all){const p=sixteen[m.id];if(p)pos.set(m.id,{x:LEFT+p[0]*STEP,y:p[1]});}
+ }else if(state.t.players.length===15){
+  for(const m of all){const p=fifteen[m.id];if(p)pos.set(m.id,{x:LEFT+p[0]*STEP,y:p[1]});}
+ }else if(state.t.players.length===14){
+  for(const m of all){const p=fourteen[m.id];if(p)pos.set(m.id,{x:LEFT+p[0]*STEP,y:p[1]});}
+ }else if(state.t.players.length===13){
+  for(const m of all){const p=thirteen[m.id];if(p)pos.set(m.id,{x:LEFT+p[0]*STEP,y:p[1]});}
+ }else if(state.t.players.length===12){
+  for(const m of all){const p=twelve[m.id];if(p)pos.set(m.id,{x:LEFT+p[0]*STEP,y:p[1]});}
+ }else if(state.t.players.length===11){
+  for(const m of all){const p=eleven[m.id];if(p)pos.set(m.id,{x:LEFT+p[0]*STEP,y:p[1]});}
+ }else if(state.t.players.length===10){
+  for(const m of all){const p=ten[m.id];if(p)pos.set(m.id,{x:LEFT+p[0]*STEP,y:p[1]});}
+ }else if(state.t.players.length===9){
+  for(const m of all){const p=nine[m.id];if(p){const oldY=p[1];const newY=oldY<900?Math.round(oldY*.76):Math.round(720+(oldY-995)*.76);pos.set(m.id,{x:LEFT+p[0]*STEP,y:newY});}}
+ }else{
+  // For larger sheets, assign horizontal stages from actual match dependencies.
+  // Each match's horizontal position is strictly after both source matches.
+  const depth=new Map();
+  function getDepth(m){if(depth.has(m.id))return depth.get(m.id);const d=Math.max(0,...m.sources.filter(v=>v&&v.id&&byId.has(v.id)).map(v=>getDepth(byId.get(v.id))+1));depth.set(m.id,d);return d;}
+  all.forEach(getDepth);
+  const winners=all.filter(m=>m.type==='W'),losers=all.filter(m=>m.type==='L');
+  const wRounds=[...new Set(winners.map(m=>m.round))].sort((a,b)=>a-b);
+  const lRounds=[...new Set(losers.map(m=>m.round))].sort((a,b)=>a-b);
+  // Separate streams vertically; reserve enough space for every first-round match.
+  const winHeight=Math.max(600,winners.filter(m=>m.round===wRounds[0]).length*GAP+120);
+  function place(stream,rounds,offset){
+   for(let ri=0;ri<rounds.length;ri++){
+    const column=stream.filter(m=>m.round===rounds[ri]).sort((a,b)=>a.id-b.id);
+    const minGap=GAP;
+    const y=[];
+    column.forEach((m,i)=>{
+     const upstream=m.sources.filter(v=>v&&v.kind==='W'&&pos.has(v.id)).map(v=>pos.get(v.id).y);
+     const ideal=upstream.length?upstream.reduce((a,b)=>a+b,0)/upstream.length:offset+i*minGap;
+     y.push(Math.max(ideal,i?y[i-1]+minGap:offset));
+    });
+    column.forEach((m,i)=>pos.set(m.id,{x:LEFT+ri*STEP,y:y[i]}));
+   }
+  }
+  place(winners,wRounds,80);
+  place(losers,lRounds,winHeight+88);
+  const maxW=Math.max(...winners.map(m=>pos.get(m.id)?.x||0),LEFT);
+  const maxL=Math.max(...losers.map(m=>pos.get(m.id)?.x||0),LEFT);
+  const f=all.find(m=>m.type==='F'),r=all.find(m=>m.type==='R');
+  if(f)pos.set(f.id,{x:Math.max(maxW,maxL)+STEP,y:winHeight+10});
+  if(r)pos.set(r.id,{x:Math.max(maxW,maxL)+2*STEP,y:winHeight+10});
+ }
+ const width=Math.max(...[...pos.values()].map(p=>p.x+CW+75),900);
+ const height=Math.max(...[...pos.values()].map(p=>p.y+CH+90),850);
+ // Phase 3J: paper-style shared junctions. Two advancing matches merge into
+ // one vertical trunk, then a single horizontal line enters the next bubble.
+ // Positions are fixed for a given bracket size; scoring never reflows them.
+ const lines=[];
+ for(const m of all){
+  const to=pos.get(m.id);if(!to)continue;
+  const incoming=m.sources.filter(src=>src&&src.id&&src.kind==='W'&&pos.has(src.id))
+    .map(src=>({src,from:pos.get(src.id)}));
+  if(!incoming.length)continue;
+  const x2=to.x,y2=to.y+CH/2;
+  const reset=m.type==='R';
+  const completed=src=>byId.get(src.id)?.status==='complete';
+  const css=src=>reset?'paperConnector resetConnector':completed(src)?'paperConnector advanced':'paperConnector';
+  if(incoming.length===2&&incoming.every(({from})=>from.x+CW<x2-20)){
+   const maxRight=Math.max(...incoming.map(({from})=>from.x+CW));
+   const junction=maxRight+Math.max(16,(x2-maxRight)*.48);
+   const top=Math.min(...incoming.map(({from})=>from.y+CH/2));
+   const bottom=Math.max(...incoming.map(({from})=>from.y+CH/2));
+   for(const {src,from} of incoming){
+    const y=from.y+CH/2;
+    lines.push(`<path d="M${from.x+CW} ${y} H${junction}" class="${css(src)}"/>`);
+   }
+   lines.push(`<path d="M${junction} ${top} V${bottom} M${junction} ${y2} H${x2}" class="paperConnector"/>`);
+   if(y2<top||y2>bottom)lines.push(`<path d="M${junction} ${Math.max(top,Math.min(bottom,y2))} V${y2}" class="paperConnector"/>`);
+  }else{
+   for(const {src,from} of incoming){
+    const x1=from.x+CW,y1=from.y+CH/2;
+    const junction=x1+Math.max(16,(x2-x1)*.52);
+    if(x2>x1+18)lines.push(`<path d="M${x1} ${y1} H${junction} V${y2} H${x2}" class="${css(src)}"/>`);
+    else {const lane=Math.max(x1,x2)+20+(m.id%4)*12;lines.push(`<path d="M${x1} ${y1} H${lane} V${y2} H${x2}" class="${css(src)}"/>`);}
+   }
+  }
+ }
+ const nodes=all.map(m=>{
+  const p=pos.get(m.id);if(!p)return '';
+  const found=needle&&m.slots.some(n=>n&&n.toLowerCase().includes(needle));
+  const faded=needle&&!found?'.25':'1';
+  const players=m.slots.map((name,i)=>`<div class="participant ${name&&name===m.winner?'winner':''}">${esc(name||((m.sources[i])?(m.sources[i].kind==='W'?'W':'L')+m.sources[i].id:'TBD'))}</div>`).join('');
+  const score=m.score&&m.status==='complete'?`<span class="paperScore">${m.score.join('–')}</span>`:'';
+  return `<div class="bracketNode paperNode ${m.status}" id="node-${m.id}" style="left:${p.x}px;top:${p.y}px;opacity:${faded}" ${m.status==='ready'?`role="button" tabindex="0" onclick="openMatch(${m.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMatch(${m.id})}"`:''}><div class="nodeTitle"><span>Match ${m.id}</span><span>${m.status==='complete'?'✓':m.status==='ready'?'● Ready':m.status==='not-needed'?'—':m.status}</span></div>${players}${score}</div>`;
+ }).join('');
+ const labels=`<div class="sheetLabel" style="top:15px">WINNERS BRACKET</div><div class="sheetLabel" style="top:${state.t.players.length===9?720:state.t.players.length===10?720:state.t.players.length===11?790:state.t.players.length===12?985:state.t.players.length===13?795:state.t.players.length===14?990:state.t.players.length===15?1080:state.t.players.length===16?1070:state.t.players.length===17?1150:state.t.players.length===18?1210:state.t.players.length===19?1290:state.t.players.length===20?1290:state.t.players.length===21?1610:state.t.players.length===22?1940:state.t.players.length===23?1940:state.t.players.length===24?1940:state.t.players.length===25?1940:state.t.players.length===26?1940:state.t.players.length===27?1940:state.t.players.length===28?1940:state.t.players.length===29?1940:state.t.players.length===30?2020:state.t.players.length===31?2380:state.t.players.length===32?2350:Math.max(600,all.filter(m=>m.type==='W'&&m.round===1).length*GAP+120)+30}px">LOSERS BRACKET</div>`;
+ $('bracketRoot').innerHTML=`<div class="unifiedBracketViewport"><div class="paperSheet" style="width:${width*zoom}px;height:${height*zoom}px"><div class="paperSheetInner" style="width:${width}px;height:${height}px;transform:scale(${zoom})">${labels}<svg class="bracketLines" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" aria-hidden="true">${lines.join('')}</svg>${nodes}</div></div></div>`;
+}
+
+try{let saved=localStorage.getItem('tournament-director-v2d12-48');if(saved){state=JSON.parse(saved);TournamentEngine.refresh(state.t)}}catch(e){notify('Could not restore saved tournament.')}render();if('serviceWorker'in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('save').textContent=state?'Tournament saved · offline cache ready':'Offline cache ready'}).catch(()=>{$('save').textContent='Offline not confirmed'})}else{$('save').textContent='Offline not confirmed'}
+</script></body></html>
