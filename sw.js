@@ -1,5 +1,5 @@
 
-const CACHE = 'tdp-offline-v1';
+const CACHE = 'tdp-offline-v2-3to32-rc1';
 
 const APP_FILES = [
   './',

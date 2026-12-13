@@ -199,9 +199,9 @@ function buildExact(names){
  refresh(t);return t;
 }
 function buildSelected(names){
- if(names.length<3||names.length>64)throw Error('Enter 3–64 players.');
+ if(names.length<3||names.length>32)throw Error('This release supports 3–32 players. Brackets for 33–64 are coming in a future update.');
  if(new Set(names.map(x=>x.toLowerCase())).size!==names.length)throw Error('Player names must be unique.');
- if(!EXACT[names.length])throw Error('Exact '+names.length+'-player seeded double-elimination bracket is not yet available. Supported: 3–64 players. No generic bracket will be substituted.');
+ if(!EXACT[names.length])throw Error('Exact '+names.length+'-player seeded double-elimination bracket is not yet available. Supported in this release: 3–32 players. No generic bracket will be substituted.');
  return buildExact(names);
 }
 root.TournamentEngine={build:buildSelected,refresh,result,undo,seedPositions};if(root.exports)root.exports=root.TournamentEngine;
